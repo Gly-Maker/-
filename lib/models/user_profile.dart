@@ -57,7 +57,7 @@ class UserProfile {
       name: map['name'] as String? ?? '',
       age: map['age'] as int? ?? 0,
       gender: _parseGender(map['gender'] as String?),
-      height: map['height'] as double?,
+      height: (map['height'] as num?)?.toDouble(),
       diseases: (map['diseases'] as String?)
               ?.split(',')
               .where((s) => s.isNotEmpty)
