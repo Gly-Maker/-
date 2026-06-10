@@ -26,7 +26,7 @@ void main() {
         _bp(133, 80, 4),
         _bp(130, 82, 5),
       ];
-      final trend = engine.analyzeTrend(records, 7);
+      final trend = engine.analyzeTrend(records);
       expect(trend, TrendType.stable);
     });
 
@@ -40,7 +40,7 @@ void main() {
         _bp(138, 85, 2),
         _bp(142, 88, 1),
       ];
-      final trend = engine.analyzeTrend(records, 7);
+      final trend = engine.analyzeTrend(records);
       expect(trend, TrendType.rising);
     });
 
@@ -54,19 +54,33 @@ void main() {
         _bp(125, 78, 2),
         _bp(122, 75, 1),
       ];
-      final trend = engine.analyzeTrend(records, 7);
+      final trend = engine.analyzeTrend(records);
       expect(trend, TrendType.falling);
+    });
+
+    test('volatile trend when change exceeds 20%', () {
+      final engine = FeedbackEngine();
+      final records = [
+        _bp(100, 70, 6),
+        _bp(102, 72, 5),
+        _bp(105, 75, 4),
+        _bp(140, 85, 3),
+        _bp(145, 88, 2),
+        _bp(150, 90, 1),
+      ];
+      final trend = engine.analyzeTrend(records);
+      expect(trend, TrendType.volatile);
     });
 
     test('empty records returns noData', () {
       final engine = FeedbackEngine();
-      final trend = engine.analyzeTrend([], 7);
+      final trend = engine.analyzeTrend([]);
       expect(trend, TrendType.noData);
     });
 
     test('single record returns noData', () {
       final engine = FeedbackEngine();
-      final trend = engine.analyzeTrend([_bp(130, 80, 0)], 7);
+      final trend = engine.analyzeTrend([_bp(130, 80, 0)]);
       expect(trend, TrendType.noData);
     });
   });

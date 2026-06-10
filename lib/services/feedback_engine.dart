@@ -5,7 +5,7 @@ enum TrendType { rising, falling, stable, volatile, noData }
 class FeedbackEngine {
   final List<_RecentRecipe> _recentRecipes = [];
 
-  TrendType analyzeTrend(List<HealthRecord> records, int dayRange) {
+  TrendType analyzeTrend(List<HealthRecord> records) {
     if (records.length < 2) return TrendType.noData;
 
     final sorted = List<HealthRecord>.from(records)
@@ -25,6 +25,7 @@ class FeedbackEngine {
     final secondHalf = values.sublist(mid);
 
     final firstAvg = firstHalf.reduce((a, b) => a + b) / firstHalf.length;
+    if (firstAvg == 0) return TrendType.stable;
     final secondAvg = secondHalf.reduce((a, b) => a + b) / secondHalf.length;
 
     final changePercent = ((secondAvg - firstAvg) / firstAvg * 100).abs();
@@ -56,9 +57,9 @@ class FeedbackEngine {
 
     final scored = candidates.map((r) {
       int score = 0;
-      final tags = (r['tags'] as List<dynamic>).cast<String>();
-      final suitableFor = (r['suitableFor'] as List<dynamic>).cast<String>();
-      final avoidFor = (r['avoidFor'] as List<dynamic>).cast<String>();
+      final tags = (r['tags'] as List?)?.map((e) => e.toString()).toList() ?? [];
+      final suitableFor = (r['suitableFor'] as List?)?.map((e) => e.toString()).toList() ?? [];
+      final avoidFor = (r['avoidFor'] as List?)?.map((e) => e.toString()).toList() ?? [];
 
       for (final disease in diseases) {
         if (suitableFor.contains(disease)) score += 3;
@@ -86,6 +87,7 @@ class FeedbackEngine {
   }
 
   void addToRecentRecommendations(List<String> ids, {DateTime? timestamp}) {
+    _cleanExpiredRecommendations();
     _recentRecipes.addAll(ids.map((id) => _RecentRecipe(id, time: timestamp ?? DateTime.now())));
   }
 
