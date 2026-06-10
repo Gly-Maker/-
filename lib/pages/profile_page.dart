@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../models/user_profile.dart';
 import '../services/storage_service.dart';
 import '../services/auth_service.dart';
 import '../services/sync_service.dart';
@@ -20,9 +21,18 @@ class _ProfilePageState extends State<ProfilePage> {
   bool _notificationsEnabled = true;
   bool _isLoading = true;
 
+  final TextEditingController _heightController = TextEditingController();
+  final TextEditingController _diseasesController = TextEditingController();
+  final TextEditingController _dietController = TextEditingController();
+  Gender _gender = Gender.male;
+
   static const _keyName = 'profile_name';
   static const _keyAge = 'profile_age';
   static const _keyNotification = 'notification_enabled';
+  static const _keyGender = 'profile_gender';
+  static const _keyHeight = 'profile_height';
+  static const _keyDiseases = 'profile_diseases';
+  static const _keyDietPref = 'profile_diet';
 
   @override
   void initState() {
@@ -35,6 +45,10 @@ class _ProfilePageState extends State<ProfilePage> {
     setState(() {
       _nameController.text = prefs.getString(_keyName) ?? '';
       _ageController.text = prefs.getString(_keyAge) ?? '';
+      _heightController.text = prefs.getString(_keyHeight) ?? '';
+      _diseasesController.text = prefs.getString(_keyDiseases) ?? '';
+      _dietController.text = prefs.getString(_keyDietPref) ?? '';
+      _gender = prefs.getString(_keyGender) == 'female' ? Gender.female : Gender.male;
       _notificationsEnabled = prefs.getBool(_keyNotification) ?? true;
       _isLoading = false;
     });
@@ -48,6 +62,27 @@ class _ProfilePageState extends State<ProfilePage> {
   Future<void> _saveAge(String value) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_keyAge, value);
+  }
+
+  Future<void> _saveHeight(String value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_keyHeight, value);
+  }
+
+  Future<void> _saveDiseases(String value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_keyDiseases, value);
+  }
+
+  Future<void> _saveDietPref(String value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_keyDietPref, value);
+  }
+
+  Future<void> _saveGender(Gender value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_keyGender, value.name);
+    setState(() => _gender = value);
   }
 
   Future<void> _toggleNotifications(bool value) async {
@@ -194,6 +229,9 @@ class _ProfilePageState extends State<ProfilePage> {
   void dispose() {
     _nameController.dispose();
     _ageController.dispose();
+    _heightController.dispose();
+    _diseasesController.dispose();
+    _dietController.dispose();
     super.dispose();
   }
 
@@ -265,6 +303,58 @@ class _ProfilePageState extends State<ProfilePage> {
               style: const TextStyle(fontSize: 18),
               keyboardType: TextInputType.number,
               onChanged: _saveAge,
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<Gender>(
+              value: _gender,
+              decoration: InputDecoration(
+                labelText: '性别',
+                prefixIcon: const Icon(Icons.people),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+              style: const TextStyle(fontSize: 18),
+              items: const [
+                DropdownMenuItem(value: Gender.male, child: Text('男', style: TextStyle(fontSize: 18))),
+                DropdownMenuItem(value: Gender.female, child: Text('女', style: TextStyle(fontSize: 18))),
+              ],
+              onChanged: (v) { if (v != null) _saveGender(v); },
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _heightController,
+              decoration: InputDecoration(
+                labelText: '身高 (cm)',
+                hintText: '请输入身高，用于BMI计算',
+                prefixIcon: const Icon(Icons.height),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+              style: const TextStyle(fontSize: 18),
+              keyboardType: TextInputType.number,
+              onChanged: _saveHeight,
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _diseasesController,
+              decoration: InputDecoration(
+                labelText: '疾病标签',
+                hintText: '用逗号分隔，如：高血压,糖尿病',
+                prefixIcon: const Icon(Icons.medical_services),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+              style: const TextStyle(fontSize: 18),
+              onChanged: _saveDiseases,
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _dietController,
+              decoration: InputDecoration(
+                labelText: '饮食偏好',
+                hintText: '如：清淡、无辣、喜酸',
+                prefixIcon: const Icon(Icons.restaurant),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+              style: const TextStyle(fontSize: 18),
+              onChanged: _saveDietPref,
             ),
           ],
         ),
