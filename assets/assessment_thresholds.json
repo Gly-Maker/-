@@ -15,7 +15,7 @@
   "bmi": {
     "adult": {"minAge": 18, "maxAge": 64, "min": 18.5, "max": 23.9},
     "elder": {"minAge": 65, "maxAge": 79, "min": 20.0, "max": 26.9},
-    "senior": {"minAge": 80, "min": 22.0, "max": 27.0}
+    "senior": {"minAge": 80, "maxAge": 120, "min": 22.0, "max": 27.0}
   },
   "bloodSugar": {
     "normalMin": 3.9,
