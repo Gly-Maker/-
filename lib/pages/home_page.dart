@@ -2,10 +2,9 @@ import 'package:flutter/material.dart';
 import 'record_page.dart';
 import 'history_page.dart';
 import 'chart_page.dart';
-
-
 import 'profile_page.dart';
 import '../services/storage_service.dart';
+import '../widgets/health_advice_card.dart';
 
 // 第一步：将主类改为 StatefulWidget
 class HomePage extends StatefulWidget {
@@ -189,6 +188,8 @@ class _HomePageState extends State<HomePage> {
 
             // 统计数据面板
             _buildStatisticsPanel(),
+            const SizedBox(height: 20),
+            const HealthAdviceCard(),
           ],
         ),
       ),

@@ -4,10 +4,12 @@ import 'pages/home_page.dart';
 import 'pages/login_page.dart';
 import 'services/alert_service.dart';
 import 'services/auth_service.dart';
+import 'services/device_sync_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AlertService().initialize();
+  await DeviceSyncService().initialize();
 
   FlutterError.onError = (FlutterErrorDetails details) {
     FlutterError.dumpErrorToConsole(details);
