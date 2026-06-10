@@ -38,6 +38,7 @@ dependencies:
   shared_preferences: ^2.2.2
   fl_chart: ^0.70.2
   flutter_local_notifications: ^18.0.1
+  health: ^12.0.0
 
 dev_dependencies:
   flutter_test:
@@ -60,6 +61,10 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  assets:
+    - assets/assessment_thresholds.json
+    - assets/recipes.json
 
   # To add assets to your application, add an assets section, like this:
   # assets:

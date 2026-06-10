@@ -1,0 +1,29 @@
+{
+  "recipes": [
+    {"id": "r001", "name": "木耳炒山药", "tags": ["低盐", "高纤维", "降压"], "suitableFor": ["高血压", "高血脂"], "avoidFor": [], "season": "全年"},
+    {"id": "r002", "name": "芹菜炒香干", "tags": ["低盐", "降压", "高纤维"], "suitableFor": ["高血压"], "avoidFor": [], "season": "全年"},
+    {"id": "r003", "name": "洋葱炒鸡蛋", "tags": ["低盐", "降压"], "suitableFor": ["高血压", "高血脂"], "avoidFor": [], "season": "全年"},
+    {"id": "r004", "name": "蒜蓉西兰花", "tags": ["低盐", "高纤维", "抗癌"], "suitableFor": ["高血压", "糖尿病"], "avoidFor": [], "season": "全年"},
+    {"id": "r005", "name": "冬瓜排骨汤（去油）", "tags": ["低盐", "利尿", "降压"], "suitableFor": ["高血压"], "avoidFor": ["高血脂"], "season": "夏季"},
+    {"id": "r006", "name": "清蒸鲈鱼", "tags": ["低盐", "高蛋白", "低脂"], "suitableFor": ["高血压", "高血脂"], "avoidFor": [], "season": "全年"},
+    {"id": "r007", "name": "荞麦面", "tags": ["低GI", "高纤维", "降糖"], "suitableFor": ["糖尿病"], "avoidFor": [], "season": "全年"},
+    {"id": "r008", "name": "苦瓜炒牛肉", "tags": ["低GI", "降糖", "高蛋白"], "suitableFor": ["糖尿病"], "avoidFor": [], "season": "夏季"},
+    {"id": "r009", "name": "燕麦南瓜粥", "tags": ["低GI", "高纤维", "降糖"], "suitableFor": ["糖尿病", "高血压"], "avoidFor": [], "season": "全年"},
+    {"id": "r010", "name": "凉拌魔芋丝", "tags": ["低GI", "低热量", "高纤维"], "suitableFor": ["糖尿病", "高血脂"], "avoidFor": [], "season": "夏季"},
+    {"id": "r011", "name": "番茄菌菇汤", "tags": ["低盐", "低脂", "高纤维"], "suitableFor": ["高血压", "糖尿病", "高血脂"], "avoidFor": [], "season": "全年"},
+    {"id": "r012", "name": "玉米山药排骨汤", "tags": ["均衡营养", "高钙"], "suitableFor": [], "avoidFor": ["糖尿病-重度"], "season": "冬季"},
+    {"id": "r013", "name": "清炒空心菜", "tags": ["低盐", "高纤维", "降压"], "suitableFor": ["高血压"], "avoidFor": [], "season": "夏季"},
+    {"id": "r014", "name": "鲫鱼豆腐汤", "tags": ["低盐", "高蛋白", "高钙"], "suitableFor": ["高血压"], "avoidFor": [], "season": "全年"},
+    {"id": "r015", "name": "蒸紫薯", "tags": ["高纤维", "抗氧化"], "suitableFor": [], "avoidFor": ["糖尿病-重度"], "season": "全年"},
+    {"id": "r016", "name": "蒜苗炒豆干", "tags": ["低盐", "降压"], "suitableFor": ["高血压"], "avoidFor": [], "season": "全年"},
+    {"id": "r017", "name": "小米红枣粥", "tags": ["低GI", "补气血", "易消化"], "suitableFor": ["糖尿病"], "avoidFor": [], "season": "全年"},
+    {"id": "r018", "name": "凉拌木耳黄瓜", "tags": ["低盐", "低热量", "降压", "降脂"], "suitableFor": ["高血压", "高血脂", "糖尿病"], "avoidFor": [], "season": "夏季"},
+    {"id": "r019", "name": "蒸鸡蛋羹", "tags": ["高蛋白", "易消化", "低脂"], "suitableFor": [], "avoidFor": [], "season": "全年"},
+    {"id": "r020", "name": "菠菜拌粉丝", "tags": ["高纤维", "补铁"], "suitableFor": ["高血压"], "avoidFor": [], "season": "全年"},
+    {"id": "r021", "name": "红烧冬瓜", "tags": ["低盐", "利尿", "低热量"], "suitableFor": ["高血压", "糖尿病"], "avoidFor": [], "season": "全年"},
+    {"id": "r022", "name": "糙米饭", "tags": ["低GI", "高纤维", "降糖"], "suitableFor": ["糖尿病"], "avoidFor": [], "season": "全年"},
+    {"id": "r023", "name": "清蒸鳕鱼", "tags": ["低盐", "高蛋白", "低脂"], "suitableFor": ["高血压", "高血脂"], "avoidFor": [], "season": "全年"},
+    {"id": "r024", "name": "山药枸杞鸡汤", "tags": ["均衡营养", "滋补"], "suitableFor": [], "avoidFor": ["高血脂"], "season": "冬季"},
+    {"id": "r025", "name": "蒜蓉油麦菜", "tags": ["低盐", "高纤维", "降压"], "suitableFor": ["高血压"], "avoidFor": [], "season": "全年"}
+  ]
+}

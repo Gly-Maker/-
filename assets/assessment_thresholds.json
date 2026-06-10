@@ -1,0 +1,28 @@
+{
+  "bloodPressure": {
+    "anchors": [
+      {"age": 25, "systolicUpper": 130, "systolicLower": 90, "diastolicUpper": 85, "diastolicLower": 60},
+      {"age": 35, "systolicUpper": 132, "systolicLower": 90, "diastolicUpper": 85, "diastolicLower": 60},
+      {"age": 45, "systolicUpper": 135, "systolicLower": 90, "diastolicUpper": 88, "diastolicLower": 60},
+      {"age": 55, "systolicUpper": 138, "systolicLower": 90, "diastolicUpper": 88, "diastolicLower": 60},
+      {"age": 65, "systolicUpper": 142, "systolicLower": 90, "diastolicUpper": 90, "diastolicLower": 60},
+      {"age": 75, "systolicUpper": 148, "systolicLower": 92, "diastolicUpper": 90, "diastolicLower": 60},
+      {"age": 85, "systolicUpper": 152, "systolicLower": 95, "diastolicUpper": 90, "diastolicLower": 60}
+    ],
+    "highNormalOffset": 5,
+    "lowNormalOffset": 5
+  },
+  "bmi": {
+    "adult": {"minAge": 18, "maxAge": 64, "min": 18.5, "max": 23.9},
+    "elder": {"minAge": 65, "maxAge": 79, "min": 20.0, "max": 26.9},
+    "senior": {"minAge": 80, "min": 22.0, "max": 27.0}
+  },
+  "bloodSugar": {
+    "normalMin": 3.9,
+    "normalMax": 6.1,
+    "highThreshold": 7.0,
+    "lowThreshold": 3.9,
+    "elderlyLowThreshold": 4.4,
+    "elderlyAgeThreshold": 70
+  }
+}
