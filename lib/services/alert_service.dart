@@ -1,8 +1,11 @@
+import 'dart:convert';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/health_record.dart';
 import 'storage_service.dart';
+import 'assessment_engine.dart';
 
 class AlertService {
   static final AlertService _instance = AlertService._internal();
@@ -12,15 +15,16 @@ class AlertService {
   final StorageService _storage = StorageService();
   final FlutterLocalNotificationsPlugin _notifications = FlutterLocalNotificationsPlugin();
 
-  bool _initialized = false;
+  AssessmentEngine? _engine;
 
-  // Thresholds
-  static const double bpSystolicHigh = 140;
-  static const double bpDiastolicHigh = 90;
-  static const double bpSystolicLow = 90;
-  static const double bpDiastolicLow = 60;
-  static const double bsHigh = 7.0;
-  static const double bsLow = 3.9;
+  Future<AssessmentEngine> _getEngine() async {
+    if (_engine != null) return _engine!;
+    final jsonStr = await rootBundle.loadString('assets/assessment_thresholds.json');
+    _engine = AssessmentEngine(jsonDecode(jsonStr) as Map<String, dynamic>);
+    return _engine!;
+  }
+
+  bool _initialized = false;
 
   static const int consecutiveThreshold = 2; // alert after N consecutive abnormal readings
 
@@ -62,22 +66,28 @@ class AlertService {
 
     switch (newRecord.type) {
       case 'bp':
-        _checkBp(records);
+        await _checkBp(records);
       case 'bs':
-        _checkBs(records);
+        await _checkBs(records);
     }
     // weight has no alert threshold
   }
 
-  void _checkBp(List<HealthRecord> records) {
+  Future<void> _checkBp(List<HealthRecord> records) async {
+    final prefs = await SharedPreferences.getInstance();
+    final age = int.tryParse(prefs.getString('profile_age') ?? '') ?? 0;
+    final engine = await _getEngine();
+
     int consecutiveHigh = 0;
     int consecutiveLow = 0;
 
     for (final r in records) {
-      if (r.value1 >= bpSystolicHigh || (r.value2 != null && r.value2! >= bpDiastolicHigh)) {
+      final result = engine.assessBp(age, r.value1, r.value2 ?? 0);
+
+      if (result.level == AssessmentLevel.high) {
         consecutiveHigh++;
         consecutiveLow = 0;
-      } else if (r.value1 <= bpSystolicLow || (r.value2 != null && r.value2! <= bpDiastolicLow)) {
+      } else if (result.level == AssessmentLevel.low) {
         consecutiveLow++;
         consecutiveHigh = 0;
       } else {
@@ -90,8 +100,7 @@ class AlertService {
         _showNotification(
           id: 1,
           title: '血压偏高提醒',
-          body: '最近$consecutiveHigh次血压均偏高（收缩压≥$bpSystolicHigh 或 舒张压≥$bpDiastolicHigh），'
-              '建议休息片刻后复测，如持续偏高请就医咨询。',
+          body: '最近$consecutiveHigh次血压均偏高，建议休息片刻后复测，如持续偏高请就医咨询。',
         );
         break;
       }
@@ -99,23 +108,28 @@ class AlertService {
         _showNotification(
           id: 2,
           title: '血压偏低提醒',
-          body: '最近$consecutiveLow次血压均偏低（收缩压≤$bpSystolicLow 或 舒张压≤$bpDiastolicLow），'
-              '请注意休息，如有头晕等症状请及时就医。',
+          body: '最近$consecutiveLow次血压均偏低，请注意休息，如有头晕等症状请及时就医。',
         );
         break;
       }
     }
   }
 
-  void _checkBs(List<HealthRecord> records) {
+  Future<void> _checkBs(List<HealthRecord> records) async {
+    final prefs = await SharedPreferences.getInstance();
+    final age = int.tryParse(prefs.getString('profile_age') ?? '') ?? 0;
+    final engine = await _getEngine();
+
     int consecutiveHigh = 0;
     int consecutiveLow = 0;
 
     for (final r in records) {
-      if (r.value1 >= bsHigh) {
+      final result = engine.assessBs(age, r.value1);
+
+      if (result.level == AssessmentLevel.high) {
         consecutiveHigh++;
         consecutiveLow = 0;
-      } else if (r.value1 <= bsLow) {
+      } else if (result.level == AssessmentLevel.low) {
         consecutiveLow++;
         consecutiveHigh = 0;
       } else {
@@ -128,7 +142,7 @@ class AlertService {
         _showNotification(
           id: 3,
           title: '血糖偏高提醒',
-          body: '最近$consecutiveHigh次血糖均偏高（≥$bsHigh mmol/L），建议控制饮食并复测，如持续偏高请就医。',
+          body: '最近$consecutiveHigh次血糖均偏高，建议控制饮食并复测，如持续偏高请就医。',
         );
         break;
       }
@@ -136,7 +150,7 @@ class AlertService {
         _showNotification(
           id: 4,
           title: '血糖偏低提醒',
-          body: '最近$consecutiveLow次血糖均偏低（≤$bsLow mmol/L），请注意补充糖分，如有不适请及时就医。',
+          body: '最近$consecutiveLow次血糖均偏低，请注意补充糖分，如有不适请及时就医。',
         );
         break;
       }
