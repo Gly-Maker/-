@@ -56,7 +56,6 @@ class AssessmentEngine {
     final bs = _thresholds['bloodSugar'] as Map<String, dynamic>;
     final highThreshold = (bs['highThreshold'] as num).toDouble();
     final lowThreshold = (bs['lowThreshold'] as num).toDouble();
-    final normalMin = (bs['normalMin'] as num).toDouble();
     final normalMax = (bs['normalMax'] as num).toDouble();
     final elderlyLow = (bs['elderlyLowThreshold'] as num).toDouble();
     final elderlyAge = bs['elderlyAgeThreshold'] as int;
