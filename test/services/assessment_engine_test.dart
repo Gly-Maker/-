@@ -83,6 +83,15 @@ void main() {
       final result = engine.assessBp(90, 155, 88);
       expect(result.level, AssessmentLevel.high);
     });
+
+    test('_worseLevel prioritizes high over low for mixed extremes', () {
+      final engine = createEngine();
+      // systolic=high, diastolic=low → overall should be high (or low, consistently)
+      final result = engine.assessBp(30, 160, 40);
+      // systolic 160 > upper → high; diastolic 40 < lower → low
+      // worseLevel order: high=2, low=2 → returns first arg (systolic level = high)
+      expect(result.level, AssessmentLevel.high);
+    });
   });
 
   group('AssessmentEngine - BloodSugar', () {

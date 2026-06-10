@@ -168,7 +168,8 @@ class AssessmentEngine {
       }
     }
 
-    final a = anchors.last;
+    assert(false, 'interpolation should always match an anchor bracket');
+    final a = anchors.first;
     return _BpThresholds(
       systolicUpper: (a['systolicUpper'] as num).toDouble(),
       systolicLower: (a['systolicLower'] as num).toDouble(),
