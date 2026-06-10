@@ -6,6 +6,16 @@ class HealthAdviceCard extends StatefulWidget {
 
   @override
   State<HealthAdviceCard> createState() => _HealthAdviceCardState();
+
+  static Future<void> save(String advice, String? recipeName) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('last_health_advice', advice);
+    if (recipeName != null) {
+      await prefs.setString('last_recipe_name', recipeName);
+    } else {
+      await prefs.remove('last_recipe_name');
+    }
+  }
 }
 
 class _HealthAdviceCardState extends State<HealthAdviceCard> {
@@ -24,16 +34,6 @@ class _HealthAdviceCardState extends State<HealthAdviceCard> {
       _lastAdvice = prefs.getString('last_health_advice');
       _lastRecipe = prefs.getString('last_recipe_name');
     });
-  }
-
-  static Future<void> save(String advice, String? recipeName) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('last_health_advice', advice);
-    if (recipeName != null) {
-      await prefs.setString('last_recipe_name', recipeName);
-    } else {
-      await prefs.remove('last_recipe_name');
-    }
   }
 
   @override

@@ -1,7 +1,14 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../models/health_record.dart';
 import '../services/storage_service.dart';
 import '../services/alert_service.dart';
+import '../services/assessment_engine.dart';
+import '../services/feedback_engine.dart';
+import '../widgets/feedback_dialog.dart';
+import '../widgets/health_advice_card.dart';
 
 
 class RecordPage extends StatefulWidget {
@@ -196,7 +203,11 @@ class _RecordPageState extends State<RecordPage> {
 
       if (success) {
         debugPrint('✅ [RecordPage] 保存成功');
-        AlertService().checkAfterSave(record); // fire-and-forget
+        await AlertService().checkAfterSave(record);
+
+        // Show feedback dialog
+        await _showFeedbackIfAvailable(record);
+
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -231,6 +242,58 @@ class _RecordPageState extends State<RecordPage> {
           ),
         );
       }
+    }
+  }
+
+  Future<void> _showFeedbackIfAvailable(HealthRecord record) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final age = int.tryParse(prefs.getString('profile_age') ?? '') ?? 0;
+      final heightStr = prefs.getString('profile_height');
+      final height = double.tryParse(heightStr ?? '');
+      if (age <= 0 || !mounted) return;
+
+      final jsonStr = await rootBundle.loadString('assets/assessment_thresholds.json');
+      final engine = AssessmentEngine(jsonDecode(jsonStr) as Map<String, dynamic>);
+      final assessment = engine.assessRecord(record, age, height: height);
+
+      final records = await StorageService().getRecordsByType(record.type);
+      final feedbackEngine = FeedbackEngine();
+      final trend = feedbackEngine.analyzeTrend(records);
+      final trendDesc = feedbackEngine.describeTrend(trend, record.displayType);
+
+      List<Map<String, dynamic>> recipes = [];
+      try {
+        final recipeJson = await rootBundle.loadString('assets/recipes.json');
+        final allRecipes = (jsonDecode(recipeJson)['recipes'] as List<dynamic>)
+            .cast<Map<String, dynamic>>();
+        final diseasesStr = prefs.getString('profile_diseases') ?? '';
+        final diseases = diseasesStr.split(',').where((s) => s.isNotEmpty).toList();
+        recipes = feedbackEngine.matchRecipes(
+          allRecipes,
+          diseases: diseases,
+          bpAbnormal: record.type == 'bp' && assessment.isAbnormal,
+          bsAbnormal: record.type == 'bs' && assessment.isAbnormal,
+        );
+      } catch (_) {}
+
+      // Save to health advice card
+      await HealthAdviceCard.save(
+        assessment.message,
+        recipes.isNotEmpty ? recipes.first['name'] as String? : null,
+      );
+
+      if (mounted) {
+        await FeedbackDialog.show(
+          context,
+          assessment: assessment,
+          trend: trend,
+          trendDescription: trendDesc,
+          recipes: recipes,
+        );
+      }
+    } catch (e) {
+      debugPrint('❌ 反馈弹窗加载失败: $e');
     }
   }
 
