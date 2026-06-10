@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'record_page.dart';
 import 'history_page.dart';
 import 'chart_page.dart';
@@ -27,7 +28,50 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _loadStatistics());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadStatistics();
+      _showProfileGuideIfNeeded();
+    });
+  }
+
+  Future<void> _showProfileGuideIfNeeded() async {
+    final prefs = await SharedPreferences.getInstance();
+    final hasSeenGuide = prefs.getBool('profile_guide_shown') ?? false;
+    if (hasSeenGuide) return;
+
+    final age = prefs.getString('profile_age') ?? '';
+    final height = prefs.getString('profile_height') ?? '';
+    if (age.isNotEmpty && height.isNotEmpty) {
+      await prefs.setBool('profile_guide_shown', true);
+      return;
+    }
+
+    if (mounted) {
+      await showDialog(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('完善个人信息', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+          content: const Text(
+            '为了给您更准确的健康评估，建议完善年龄、身高等信息。\n\n您可以稍后在"我的"页面中修改。',
+            style: TextStyle(fontSize: 18),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('稍后再说', style: TextStyle(fontSize: 18)),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.pop(ctx);
+                setState(() => _currentIndex = 2);
+              },
+              child: const Text('去完善', style: TextStyle(fontSize: 18)),
+            ),
+          ],
+        ),
+      );
+      await prefs.setBool('profile_guide_shown', true);
+    }
   }
 
   Future<void> _loadStatistics() async {
