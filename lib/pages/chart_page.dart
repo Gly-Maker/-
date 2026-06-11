@@ -1,7 +1,11 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:fl_chart/fl_chart.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../models/health_record.dart';
 import '../services/storage_service.dart';
+import '../services/assessment_engine.dart';
 
 class ChartPage extends StatefulWidget {
   final String? initialType;
@@ -18,6 +22,10 @@ class ChartPageState extends State<ChartPage> {
   bool _isLoading = true;
   String _selectedType = 'bp';
   int _dayRange = 7;
+  AssessmentEngine? _engine;
+  Map<String, double> _normalRange = {};
+  int _userAge = 0;
+  double _userHeight = 0;
 
   @override
   void initState() {
@@ -34,10 +42,40 @@ class ChartPageState extends State<ChartPage> {
       _records = await _storage.getRecordsByType(_selectedType);
       _records.sort((a, b) => a.recordTime.compareTo(b.recordTime));
       _applyDayFilter();
+      await _loadNormalRange();
       setState(() => _isLoading = false);
     } catch (e) {
       debugPrint('❌ 加载图表数据失败: $e');
       setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _loadNormalRange() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      _userAge = int.tryParse(prefs.getString('profile_age') ?? '') ?? 0;
+      _userHeight = double.tryParse(prefs.getString('profile_height') ?? '') ?? 0;
+
+      if (_userAge <= 0) { _normalRange = {}; return; }
+
+      final jsonStr = await rootBundle.loadString('assets/assessment_thresholds.json');
+      _engine = AssessmentEngine(jsonDecode(jsonStr) as Map<String, dynamic>);
+
+      switch (_selectedType) {
+        case 'bp':
+          final t = _engine!.getBpThresholds(_userAge);
+          _normalRange = {
+            'systolicUpper': t.systolicUpper, 'systolicLower': t.systolicLower,
+            'diastolicUpper': t.diastolicUpper, 'diastolicLower': t.diastolicLower,
+          };
+        case 'bs':
+          _normalRange = _engine!.getBsRange();
+        case 'weight':
+          _normalRange = _engine!.getWeightRange(_userAge, _userHeight) ?? {};
+      }
+    } catch (e) {
+      debugPrint('⚠️ 加载正常范围失败: $e');
+      _normalRange = {};
     }
   }
 
@@ -196,6 +234,15 @@ class ChartPageState extends State<ChartPage> {
       }
     }
 
+    // Collect reference line values
+    final refLines = <double>[];
+    if (_normalRange.containsKey('systolicUpper')) {
+      refLines.addAll([
+        _normalRange['systolicUpper']!, _normalRange['systolicLower']!,
+        _normalRange['diastolicUpper']!, _normalRange['diastolicLower']!,
+      ]);
+    }
+
     double maxY = 180;
     double minY = 40;
     for (final r in _filteredRecords) {
@@ -203,6 +250,9 @@ class ChartPageState extends State<ChartPage> {
       if (r.value2 != null && r.value2! > maxY) maxY = r.value2!;
       if (r.value1 < minY) minY = r.value1;
       if (r.value2 != null && r.value2! < minY) minY = r.value2!;
+    }
+    for (final v in refLines) {
+      if (v > maxY) maxY = v; if (v < minY) minY = v;
     }
     maxY = (maxY + 20).ceilToDouble();
     minY = (minY - 20).floorToDouble().clamp(0, double.infinity);
@@ -213,6 +263,10 @@ class ChartPageState extends State<ChartPage> {
         _buildLegend([
           const _LegendItem('收缩压', Colors.red),
           const _LegendItem('舒张压', Colors.pink),
+          if (_normalRange.isNotEmpty) ...[
+            _LegendItem('收缩正常上限', Colors.red.withAlpha(150)),
+            _LegendItem('舒张正常上限', Colors.pink.withAlpha(150)),
+          ],
         ]),
         const SizedBox(height: 8),
         Expanded(
@@ -228,6 +282,14 @@ class ChartPageState extends State<ChartPage> {
                 _lineBarData(spots2, Colors.pink, 2.5),
               ],
               lineTouchData: _touchData(),
+              extraLinesData: _normalRange.isNotEmpty ? ExtraLinesData(
+                horizontalLines: [
+                  HorizontalLine(y: _normalRange['systolicUpper']!, color: Colors.red.withAlpha(150), strokeWidth: 1.5, dashArray: [6, 4]),
+                  HorizontalLine(y: _normalRange['systolicLower']!, color: Colors.red.withAlpha(150), strokeWidth: 1.5, dashArray: [6, 4]),
+                  HorizontalLine(y: _normalRange['diastolicUpper']!, color: Colors.pink.withAlpha(150), strokeWidth: 1.5, dashArray: [6, 4]),
+                  HorizontalLine(y: _normalRange['diastolicLower']!, color: Colors.pink.withAlpha(150), strokeWidth: 1.5, dashArray: [6, 4]),
+                ],
+              ) : null,
             ),
           ),
         ),
@@ -250,8 +312,17 @@ class ChartPageState extends State<ChartPage> {
       if (r.value1 > maxY) maxY = r.value1;
       if (r.value1 < minY) minY = r.value1;
     }
+    // Expand range to include normal reference lines
+    if (_normalRange.containsKey('upper')) {
+      if (_normalRange['upper']! > maxY) maxY = _normalRange['upper']!;
+      if (_normalRange['lower']! < minY) minY = _normalRange['lower']!;
+    }
     double padding = (maxY - minY) * 0.3;
-    if (padding < 1) padding = 5; // minimum padding for single-point data
+    if (padding < 1) padding = 5;
+    if (_normalRange.isNotEmpty) {
+      if (_normalRange['upper']! + 5 > maxY) maxY = _normalRange['upper']! + 10;
+      if (_normalRange['lower']! - 5 < minY) minY = (_normalRange['lower']! - 10).clamp(0, double.infinity);
+    }
     maxY = (maxY + padding).ceilToDouble();
     minY = (minY - padding).floorToDouble().clamp(0, double.infinity);
     final yInterval = _calcYInterval(minY, maxY);
@@ -260,7 +331,11 @@ class ChartPageState extends State<ChartPage> {
 
     return Column(
       children: [
-        _buildLegend([_LegendItem(_getTypeName(_selectedType), color)]),
+        _buildLegend([
+          _LegendItem(_getTypeName(_selectedType), color),
+          if (_normalRange.isNotEmpty)
+            _LegendItem('正常范围', Colors.green.withAlpha(180)),
+        ]),
         const SizedBox(height: 8),
         Expanded(
           child: LineChart(
@@ -272,6 +347,12 @@ class ChartPageState extends State<ChartPage> {
               borderData: _borderData(),
               lineBarsData: [_lineBarData(spots, color, 3)],
               lineTouchData: _touchData(),
+              extraLinesData: _normalRange.isNotEmpty ? ExtraLinesData(
+                horizontalLines: [
+                  HorizontalLine(y: _normalRange['upper']!, color: Colors.green.withAlpha(180), strokeWidth: 1.5, dashArray: [6, 4]),
+                  HorizontalLine(y: _normalRange['lower']!, color: Colors.green.withAlpha(180), strokeWidth: 1.5, dashArray: [6, 4]),
+                ],
+              ) : null,
             ),
           ),
         ),

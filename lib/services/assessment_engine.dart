@@ -23,6 +23,39 @@ class AssessmentEngine {
 
   AssessmentEngine(this._thresholds);
 
+  /// 获取指定年龄的血压正常范围，供图表等需要参考值的模块使用
+  BpThresholds getBpThresholds(int age) => _interpolateBp(age);
+
+  /// 获取指定年龄的血糖正常范围
+  Map<String, double> getBsRange() {
+    final bs = _thresholds['bloodSugar'] as Map<String, dynamic>;
+    return {
+      'upper': (bs['normalMax'] as num).toDouble(),
+      'lower': (bs['normalMin'] as num).toDouble(),
+    };
+  }
+
+  /// 获取指定年龄和身高的体重正常范围 (BMI → kg)
+  Map<String, double>? getWeightRange(int age, double heightCm) {
+    if (heightCm <= 0) return null;
+    final bmiConfig = _thresholds['bmi'] as Map<String, dynamic>;
+    double minBmi, maxBmi;
+    final seniorMinAge = (bmiConfig['senior'] as Map<String, dynamic>)['minAge'] as int;
+    final elderMinAge = (bmiConfig['elder'] as Map<String, dynamic>)['minAge'] as int;
+    if (age >= seniorMinAge) {
+      minBmi = (bmiConfig['senior']['min'] as num).toDouble();
+      maxBmi = (bmiConfig['senior']['max'] as num).toDouble();
+    } else if (age >= elderMinAge) {
+      minBmi = (bmiConfig['elder']['min'] as num).toDouble();
+      maxBmi = (bmiConfig['elder']['max'] as num).toDouble();
+    } else {
+      minBmi = (bmiConfig['adult']['min'] as num).toDouble();
+      maxBmi = (bmiConfig['adult']['max'] as num).toDouble();
+    }
+    final h = heightCm / 100;
+    return {'upper': maxBmi * h * h, 'lower': minBmi * h * h};
+  }
+
   AssessmentResult assessRecord(HealthRecord record, int age, {double? height}) {
     switch (record.type) {
       case 'bp':
@@ -119,7 +152,7 @@ class AssessmentEngine {
     );
   }
 
-  _BpThresholds _interpolateBp(int age) {
+  BpThresholds _interpolateBp(int age) {
     final bp = _thresholds['bloodPressure'] as Map<String, dynamic>;
     final anchors = (bp['anchors'] as List<dynamic>).cast<Map<String, dynamic>>();
     final highNormalOffset = (bp['highNormalOffset'] as num).toDouble();
@@ -127,7 +160,7 @@ class AssessmentEngine {
 
     if (age <= anchors.first['age']) {
       final a = anchors.first;
-      return _BpThresholds(
+      return BpThresholds(
         systolicUpper: (a['systolicUpper'] as num).toDouble(),
         systolicLower: (a['systolicLower'] as num).toDouble(),
         diastolicUpper: (a['diastolicUpper'] as num).toDouble(),
@@ -139,7 +172,7 @@ class AssessmentEngine {
 
     if (age >= anchors.last['age']) {
       final a = anchors.last;
-      return _BpThresholds(
+      return BpThresholds(
         systolicUpper: (a['systolicUpper'] as num).toDouble(),
         systolicLower: (a['systolicLower'] as num).toDouble(),
         diastolicUpper: (a['diastolicUpper'] as num).toDouble(),
@@ -156,7 +189,7 @@ class AssessmentEngine {
       final age2 = a2['age'] as int;
       if (age >= age1 && age <= age2) {
         final t = (age - age1) / (age2 - age1);
-        return _BpThresholds(
+        return BpThresholds(
           systolicUpper: _lerp((a1['systolicUpper'] as num).toDouble(), (a2['systolicUpper'] as num).toDouble(), t),
           systolicLower: _lerp((a1['systolicLower'] as num).toDouble(), (a2['systolicLower'] as num).toDouble(), t),
           diastolicUpper: _lerp((a1['diastolicUpper'] as num).toDouble(), (a2['diastolicUpper'] as num).toDouble(), t),
@@ -169,7 +202,7 @@ class AssessmentEngine {
 
     assert(false, 'interpolation should always match an anchor bracket');
     final a = anchors.first;
-    return _BpThresholds(
+    return BpThresholds(
       systolicUpper: (a['systolicUpper'] as num).toDouble(),
       systolicLower: (a['systolicLower'] as num).toDouble(),
       diastolicUpper: (a['diastolicUpper'] as num).toDouble(),
@@ -206,7 +239,7 @@ class AssessmentEngine {
   }
 }
 
-class _BpThresholds {
+class BpThresholds {
   final double systolicUpper;
   final double systolicLower;
   final double diastolicUpper;
@@ -214,7 +247,7 @@ class _BpThresholds {
   final double highNormalOffset;
   final double lowNormalOffset;
 
-  const _BpThresholds({
+  const BpThresholds({
     required this.systolicUpper,
     required this.systolicLower,
     required this.diastolicUpper,
