@@ -1,19 +1,27 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 from typing import Optional, List
 from datetime import datetime
+import re
 
 
 class FamilyContact(BaseModel):
     id: str
     name: str
-    phone: str
+    email: str
     bound_at: datetime
 
 
 class BindRequest(BaseModel):
     user_id: str
     name: str
-    phone: str
+    email: str
+
+    @field_validator('email')
+    @classmethod
+    def validate_email(cls, v: str):
+        if not re.match(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$', v):
+            raise ValueError('邮箱格式不正确')
+        return v
 
 
 class UnbindRequest(BaseModel):
@@ -21,19 +29,17 @@ class UnbindRequest(BaseModel):
     contact_id: str
 
 
-class SmsAlertRequest(BaseModel):
+class AlertRequest(BaseModel):
     user_id: str
     user_name: str
-    alert_type: str  # 'bp_high' | 'bp_low' | 'bs_high' | 'bs_low'
     alert_title: str
-    value: str  # e.g. "152/95 mmHg" or "8.2 mmol/L"
+    value: str
     recorded_at: str
 
 
 class AlertToken(BaseModel):
     token: str
     user_id: str
-    alert_type: str
     alert_title: str
     value: str
     recorded_at: str

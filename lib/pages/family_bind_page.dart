@@ -14,7 +14,7 @@ class FamilyBindPage extends StatefulWidget {
 
 class _FamilyBindPageState extends State<FamilyBindPage> {
   final TextEditingController _nameController = TextEditingController();
-  final TextEditingController _phoneController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController();
   List<FamilyContact> _contacts = [];
   bool _isLoading = true;
   String? _errorMsg;
@@ -68,22 +68,22 @@ class _FamilyBindPageState extends State<FamilyBindPage> {
 
   Future<void> _bind() async {
     final name = _nameController.text.trim();
-    final phone = _phoneController.text.trim();
+    final email = _emailController.text.trim();
 
-    if (name.isEmpty || phone.isEmpty) {
-      _showSnack('请填写姓名和手机号', Colors.red);
+    if (name.isEmpty || email.isEmpty) {
+      _showSnack('请填写姓名和邮箱', Colors.red);
       return;
     }
-    if (phone.length != 11 || !RegExp(r'^1\d{10}$').hasMatch(phone)) {
-      _showSnack('请输入正确的11位手机号', Colors.red);
+    if (!RegExp(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$').hasMatch(email)) {
+      _showSnack('请输入正确的邮箱地址', Colors.red);
       return;
     }
     if (_contacts.length >= 5) {
       _showSnack('最多绑定5位家属', Colors.red);
       return;
     }
-    if (_contacts.any((c) => c.phone == phone)) {
-      _showSnack('该手机号已绑定', Colors.red);
+    if (_contacts.any((c) => c.email == email)) {
+      _showSnack('该邮箱已绑定', Colors.red);
       return;
     }
 
@@ -96,13 +96,13 @@ class _FamilyBindPageState extends State<FamilyBindPage> {
         body: jsonEncode({
           'user_id': userId,
           'name': name,
-          'phone': phone,
+          'email': email,
         }),
       ).timeout(const Duration(seconds: 5));
 
       if (response.statusCode == 200) {
         _nameController.clear();
-        _phoneController.clear();
+        _emailController.clear();
         _showSnack('绑定成功', Colors.green);
         await _loadContacts();
       } else {
@@ -119,7 +119,7 @@ class _FamilyBindPageState extends State<FamilyBindPage> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('确认解绑', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-        content: Text('确定要解绑 ${contact.name} (${contact.phone}) 吗？', style: const TextStyle(fontSize: 18)),
+        content: Text('确定要解绑 ${contact.name} (${contact.email}) 吗？', style: const TextStyle(fontSize: 18)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消', style: TextStyle(fontSize: 18))),
           TextButton(
@@ -130,7 +130,6 @@ class _FamilyBindPageState extends State<FamilyBindPage> {
         ],
       ),
     );
-
     if (confirmed != true) return;
 
     try {
@@ -167,7 +166,7 @@ class _FamilyBindPageState extends State<FamilyBindPage> {
   @override
   void dispose() {
     _nameController.dispose();
-    _phoneController.dispose();
+    _emailController.dispose();
     super.dispose();
   }
 
@@ -213,16 +212,15 @@ class _FamilyBindPageState extends State<FamilyBindPage> {
             ),
             const SizedBox(height: 12),
             TextField(
-              controller: _phoneController,
+              controller: _emailController,
               decoration: InputDecoration(
-                labelText: '手机号',
-                hintText: '请输入11位手机号',
-                prefixIcon: const Icon(Icons.phone_android),
+                labelText: '邮箱',
+                hintText: '请输入家属邮箱',
+                prefixIcon: const Icon(Icons.email),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
               ),
               style: const TextStyle(fontSize: 18, color: Colors.black87),
-              keyboardType: TextInputType.phone,
-              maxLength: 11,
+              keyboardType: TextInputType.emailAddress,
             ),
             const SizedBox(height: 14),
             SizedBox(
@@ -269,7 +267,7 @@ class _FamilyBindPageState extends State<FamilyBindPage> {
               const SizedBox(height: 12),
               const Text('暂未绑定家属', style: TextStyle(fontSize: 18, color: Colors.grey)),
               const SizedBox(height: 4),
-              const Text('绑定后，异常数据会以短信通知家属', style: TextStyle(fontSize: 14, color: Colors.grey)),
+              const Text('绑定后，异常数据会以邮件通知家属', style: TextStyle(fontSize: 14, color: Colors.grey)),
             ],
           ),
         ),
@@ -286,7 +284,7 @@ class _FamilyBindPageState extends State<FamilyBindPage> {
               child: ListTile(
                 leading: const CircleAvatar(child: Icon(Icons.person)),
                 title: Text(c.name, style: const TextStyle(fontSize: 18)),
-                subtitle: Text(c.phone, style: const TextStyle(fontSize: 15)),
+                subtitle: Text(c.email, style: const TextStyle(fontSize: 15)),
                 trailing: IconButton(
                   icon: const Icon(Icons.delete_outline, color: Colors.red),
                   onPressed: () => _unbind(c),

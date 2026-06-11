@@ -16,30 +16,26 @@ def get_contacts(user_id: str) -> list[FamilyContact]:
 
 @router.get("/list")
 async def list_contacts(user_id: str):
-    """获取用户绑定的所有家属"""
     return {"contacts": _contacts.get(user_id, [])}
 
 
 @router.post("/bind")
 async def bind_contact(req: BindRequest):
-    """绑定一位家属"""
     if req.user_id not in _contacts:
         _contacts[req.user_id] = []
 
     user_contacts = _contacts[req.user_id]
 
-    # 最多 5 位家属
     if len(user_contacts) >= 5:
         raise HTTPException(status_code=400, detail="最多绑定5位家属")
 
-    # 同手机号不可重复绑定
-    if any(c.phone == req.phone for c in user_contacts):
-        raise HTTPException(status_code=400, detail="该手机号已绑定")
+    if any(c.email == req.email for c in user_contacts):
+        raise HTTPException(status_code=400, detail="该邮箱已绑定")
 
     contact = FamilyContact(
         id=str(uuid.uuid4())[:8],
         name=req.name,
-        phone=req.phone,
+        email=req.email,
         bound_at=datetime.now(),
     )
     user_contacts.append(contact)
@@ -48,7 +44,6 @@ async def bind_contact(req: BindRequest):
 
 @router.delete("/unbind")
 async def unbind_contact(req: UnbindRequest):
-    """解绑一位家属"""
     if req.user_id not in _contacts:
         raise HTTPException(status_code=404, detail="无绑定记录")
 

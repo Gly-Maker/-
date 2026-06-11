@@ -344,7 +344,7 @@ class _ProfilePageState extends State<ProfilePage> {
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.contacts, color: Colors.blue),
               title: const Text('家属绑定', style: TextStyle(fontSize: 18)),
-              subtitle: const Text('绑定家属手机号，异常时短信通知', style: TextStyle(fontSize: 14)),
+              subtitle: const Text('绑定家属邮箱，异常时邮件通知', style: TextStyle(fontSize: 14)),
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
                 Navigator.push(context, MaterialPageRoute(builder: (_) => const FamilyBindPage()));

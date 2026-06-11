@@ -30,7 +30,7 @@ class ApiConfig {
   static const String familyUnbindPath = '/family/unbind';
 
   // ── 告警推送 ──
-  static const String alertSmsPath = '/alert/send-sms';
+  static const String alertSendPath = '/alert/send';
 
   // ── HTTP 配置 ──
   static const Duration connectTimeout = Duration(seconds: 10);
