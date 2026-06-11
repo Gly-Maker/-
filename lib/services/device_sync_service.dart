@@ -20,6 +20,7 @@ class DeviceSyncService {
   static const _lastSyncKey = 'last_device_sync';
 
   bool get isAvailable => _isAvailable;
+  bool get hasBleDevice => _bleDevice != null;
 
   /// 注入蓝牙设备实现（可选）
   /// 如果提供了蓝牙设备，同步服务会优先从蓝牙获取实时数据

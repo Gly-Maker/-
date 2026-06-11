@@ -11,6 +11,7 @@ import 'login_page.dart';
 import 'family_dashboard_page.dart';
 import 'profile_edit_page.dart';
 import 'family_bind_page.dart';
+import 'device_page.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({Key? key}) : super(key: key);
@@ -348,6 +349,17 @@ class _ProfilePageState extends State<ProfilePage> {
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
                 Navigator.push(context, MaterialPageRoute(builder: (_) => const FamilyBindPage()));
+              },
+            ),
+            const Divider(),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.devices, color: Colors.blue),
+              title: const Text('设备管理', style: TextStyle(fontSize: 18)),
+              subtitle: const Text('Health Connect · 蓝牙手环 · HealthKit', style: TextStyle(fontSize: 14)),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () {
+                Navigator.push(context, MaterialPageRoute(builder: (_) => const DevicePage()));
               },
             ),
             const Divider(),
