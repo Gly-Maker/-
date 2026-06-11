@@ -16,6 +16,16 @@ class HistoryPageState extends State<HistoryPage> {
   bool _isLoading = true;
   String _filterType = 'all';
   String? _errorMessage;
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
+  DateTime? _dateStart;
+  DateTime? _dateEnd;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -97,8 +107,27 @@ class HistoryPageState extends State<HistoryPage> {
   }
 
   List<HealthRecord> get _filteredRecords {
-    if (_filterType == 'all') return _records;
-    return _records.where((record) => record.type == _filterType).toList();
+    var result = _records;
+    if (_filterType != 'all') {
+      result = result.where((r) => r.type == _filterType).toList();
+    }
+    if (_searchQuery.isNotEmpty) {
+      final q = _searchQuery.toLowerCase();
+      result = result.where((r) =>
+        r.note?.toLowerCase().contains(q) == true ||
+        r.value1.toString().contains(q) ||
+        (r.value2?.toString().contains(q) == true) ||
+        r.unit.toLowerCase().contains(q)
+      ).toList();
+    }
+    if (_dateStart != null) {
+      result = result.where((r) => !r.recordTime.isBefore(_dateStart!)).toList();
+    }
+    if (_dateEnd != null) {
+      final end = _dateEnd!.add(const Duration(days: 1));
+      result = result.where((r) => r.recordTime.isBefore(end)).toList();
+    }
+    return result;
   }
 
   String _getTypeDisplayName(String type) {
@@ -335,6 +364,119 @@ class HistoryPageState extends State<HistoryPage> {
     );
   }
 
+
+  Widget _buildSearchBar() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      child: TextField(
+        controller: _searchController,
+        decoration: InputDecoration(
+          hintText: '搜索备注、数值...',
+          prefixIcon: const Icon(Icons.search, size: 24),
+          suffixIcon: _searchQuery.isNotEmpty
+              ? IconButton(
+                  icon: const Icon(Icons.clear, size: 22),
+                  onPressed: () {
+                    _searchController.clear();
+                    setState(() => _searchQuery = '');
+                  },
+                )
+              : null,
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          isDense: true,
+        ),
+        style: const TextStyle(fontSize: 16),
+        onChanged: (v) => setState(() => _searchQuery = v),
+      ),
+    );
+  }
+
+  Widget _buildDateRangeRow() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: _buildDateChip(
+              label: _dateStart != null
+                  ? '${_dateStart!.month}/${_dateStart!.day} 起'
+                  : '开始日期',
+              color: _dateStart != null ? Colors.blue : Colors.grey[400]!,
+              onTap: () async {
+                final picked = await showDatePicker(
+                  context: context,
+                  initialDate: _dateStart ?? DateTime.now().subtract(const Duration(days: 30)),
+                  firstDate: DateTime(2020),
+                  lastDate: DateTime.now(),
+                );
+                if (picked != null) setState(() => _dateStart = picked);
+              },
+              onClear: _dateStart != null ? () => setState(() => _dateStart = null) : null,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: _buildDateChip(
+              label: _dateEnd != null
+                  ? '至 ${_dateEnd!.month}/${_dateEnd!.day}'
+                  : '结束日期',
+              color: _dateEnd != null ? Colors.blue : Colors.grey[400]!,
+              onTap: () async {
+                final picked = await showDatePicker(
+                  context: context,
+                  initialDate: _dateEnd ?? DateTime.now(),
+                  firstDate: DateTime(2020),
+                  lastDate: DateTime.now(),
+                );
+                if (picked != null) setState(() => _dateEnd = picked);
+              },
+              onClear: _dateEnd != null ? () => setState(() => _dateEnd = null) : null,
+            ),
+          ),
+          if (_dateStart != null || _dateEnd != null) ...[
+            const SizedBox(width: 4),
+            IconButton(
+              icon: const Icon(Icons.clear_all, size: 22),
+              tooltip: '清除日期筛选',
+              onPressed: () => setState(() { _dateStart = null; _dateEnd = null; }),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDateChip({required String label, required Color color, required VoidCallback onTap, VoidCallback? onClear}) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: color.withAlpha(20),
+          border: Border.all(color: color.withAlpha(100)),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.calendar_today, size: 16, color: color),
+            const SizedBox(width: 6),
+            Flexible(child: Text(label, style: TextStyle(fontSize: 14, color: color), overflow: TextOverflow.ellipsis)),
+            if (onClear != null) ...[
+              const SizedBox(width: 4),
+              GestureDetector(
+                onTap: onClear,
+                child: Icon(Icons.close, size: 16, color: color),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildFilterChips() {
     const filters = [
       {'value': 'all', 'label': '全部'},
@@ -391,6 +533,14 @@ class HistoryPageState extends State<HistoryPage> {
             : Column(
           children: [
             _buildFilterChips(),
+            _buildSearchBar(),
+            _buildDateRangeRow(),
+            if (_filteredRecords.length < _records.length)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                child: Text('找到 ${_filteredRecords.length} 条记录（共 ${_records.length} 条）',
+                    style: TextStyle(fontSize: 14, color: Colors.grey[600])),
+              ),
             Expanded(
               child: _records.isEmpty
                   ? _buildEmptyView()
