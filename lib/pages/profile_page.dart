@@ -1,4 +1,6 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/user_profile.dart';
 import '../services/storage_service.dart';
@@ -7,6 +9,7 @@ import '../services/sync_service.dart';
 import 'debug_storage.dart';
 import 'login_page.dart';
 import 'family_dashboard_page.dart';
+import 'profile_edit_page.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({Key? key}) : super(key: key);
@@ -16,24 +19,26 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
-  final TextEditingController _nameController = TextEditingController();
-  final TextEditingController _ageController = TextEditingController();
-  bool _notificationsEnabled = true;
-  bool _isLoading = true;
-  bool _isEditing = false;
-
-  final TextEditingController _heightController = TextEditingController();
-  final TextEditingController _diseasesController = TextEditingController();
-  final TextEditingController _dietController = TextEditingController();
-  Gender _gender = Gender.male;
-
   static const _keyName = 'profile_name';
   static const _keyAge = 'profile_age';
-  static const _keyNotification = 'notification_enabled';
   static const _keyGender = 'profile_gender';
   static const _keyHeight = 'profile_height';
   static const _keyDiseases = 'profile_diseases';
   static const _keyDietPref = 'profile_diet';
+  static const _keyAvatar = 'profile_avatar';
+  static const _keyNotification = 'notification_enabled';
+
+  String _name = '';
+  String _age = '';
+  Gender _gender = Gender.male;
+  String _height = '';
+  String _diseases = '';
+  String _dietPref = '';
+  String? _avatarPath;
+  bool _notificationsEnabled = true;
+  bool _isLoading = true;
+
+  final ImagePicker _picker = ImagePicker();
 
   @override
   void initState() {
@@ -44,52 +49,44 @@ class _ProfilePageState extends State<ProfilePage> {
   Future<void> _loadProfile() async {
     final prefs = await SharedPreferences.getInstance();
     setState(() {
-      _nameController.text = prefs.getString(_keyName) ?? '';
-      _ageController.text = prefs.getString(_keyAge) ?? '';
-      _heightController.text = prefs.getString(_keyHeight) ?? '';
-      _diseasesController.text = prefs.getString(_keyDiseases) ?? '';
-      _dietController.text = prefs.getString(_keyDietPref) ?? '';
+      _name = prefs.getString(_keyName) ?? '';
+      _age = prefs.getString(_keyAge) ?? '';
+      _height = prefs.getString(_keyHeight) ?? '';
+      _diseases = prefs.getString(_keyDiseases) ?? '';
+      _dietPref = prefs.getString(_keyDietPref) ?? '';
       _gender = prefs.getString(_keyGender) == 'female' ? Gender.female : Gender.male;
+      _avatarPath = prefs.getString(_keyAvatar);
       _notificationsEnabled = prefs.getBool(_keyNotification) ?? true;
       _isLoading = false;
     });
   }
 
-  Future<void> _saveAll() async {
-    // 年龄校验
-    final ageText = _ageController.text.trim();
-    if (ageText.isNotEmpty) {
-      final age = int.tryParse(ageText);
-      if (age == null || age < 1 || age > 120) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('请输入1-120之间的年龄', style: TextStyle(fontSize: 18)),
-              backgroundColor: Colors.red,
-            ),
-          );
-        }
-        return;
-      }
+  Future<void> _pickAvatar() async {
+    final picked = await _picker.pickImage(source: ImageSource.gallery, maxWidth: 400, maxHeight: 400);
+    if (picked != null) {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_keyAvatar, picked.path);
+      setState(() => _avatarPath = picked.path);
     }
+  }
 
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_keyName, _nameController.text.trim());
-    await prefs.setString(_keyAge, _ageController.text.trim());
-    await prefs.setString(_keyHeight, _heightController.text.trim());
-    await prefs.setString(_keyDiseases, _diseasesController.text.trim());
-    await prefs.setString(_keyDietPref, _dietController.text.trim());
-    await prefs.setString(_keyGender, _gender.name);
-
-    setState(() => _isEditing = false);
-
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('健康资料已保存', style: TextStyle(fontSize: 18)),
-          backgroundColor: Colors.green,
+  Future<void> _openEditPage() async {
+    final result = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ProfileEditPage(
+          name: _name,
+          age: _age,
+          gender: _gender,
+          height: _height,
+          diseases: _diseases,
+          dietPref: _dietPref,
         ),
-      );
+      ),
+    );
+
+    if (result == true) {
+      await _loadProfile();
     }
   }
 
@@ -234,16 +231,6 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   @override
-  void dispose() {
-    _nameController.dispose();
-    _ageController.dispose();
-    _heightController.dispose();
-    _diseasesController.dispose();
-    _dietController.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     if (_isLoading) {
       return const Scaffold(
@@ -253,25 +240,19 @@ class _ProfilePageState extends State<ProfilePage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('健康数据', style: TextStyle(fontSize: 24)),
+        title: const Text('我的', style: TextStyle(fontSize: 24)),
         centerTitle: true,
-        actions: [
-          if (!_isEditing)
-            IconButton(
-              icon: const Icon(Icons.edit, size: 26),
-              tooltip: '编辑资料',
-              onPressed: () => setState(() => _isEditing = true),
-            ),
-        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
           children: [
-            _buildProfileCard(),
-            const SizedBox(height: 24),
+            _buildProfileHeader(),
+            const SizedBox(height: 16),
+            _buildHealthDataEntry(),
+            const SizedBox(height: 16),
             _buildSettingsSection(),
-            const SizedBox(height: 24),
+            const SizedBox(height: 16),
             _buildAboutSection(),
           ],
         ),
@@ -279,28 +260,39 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  Widget _buildProfileCard() {
+  Widget _buildProfileHeader() {
+    final displayName = _name.isNotEmpty ? _name : '未设置';
+    final genderLabel = _gender == Gender.male ? '男' : '女';
+    final ageSuffix = _age.isNotEmpty ? '$_age岁' : '';
+    final subtitle = [ageSuffix, genderLabel].where((s) => s.isNotEmpty).join(' · ');
+
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
         child: Column(
           children: [
-            Container(
-              width: 80,
-              height: 80,
-              decoration: BoxDecoration(
-                color: Colors.blue[50],
-                shape: BoxShape.circle,
+            GestureDetector(
+              onTap: _pickAvatar,
+              child: CircleAvatar(
+                radius: 44,
+                backgroundColor: Colors.blue[50],
+                backgroundImage: _avatarPath != null ? FileImage(File(_avatarPath!)) : null,
+                child: _avatarPath == null
+                    ? Icon(Icons.person, size: 44, color: Colors.blue[300])
+                    : null,
               ),
-              child: Icon(Icons.person, size: 44, color: Colors.blue[300]),
             ),
-            const SizedBox(height: 16),
-            if (_isEditing) ...[
-              _buildEditableFields(),
-              const SizedBox(height: 20),
-              _buildSaveButton(),
-            ] else ...[
-              _buildReadOnlyFields(),
+            const SizedBox(height: 14),
+            Text(
+              displayName,
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+            ),
+            if (subtitle.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(
+                subtitle,
+                style: TextStyle(fontSize: 16, color: Colors.grey[600]),
+              ),
             ],
           ],
         ),
@@ -308,142 +300,15 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  Widget _buildReadOnlyFields() {
-    final name = _nameController.text.isNotEmpty ? _nameController.text : '未填写';
-    final age = _ageController.text.isNotEmpty ? '${_ageController.text} 岁' : '未填写';
-    final genderLabel = _gender == Gender.male ? '男' : '女';
-    final height = _heightController.text.isNotEmpty ? '${_heightController.text} cm' : '未填写';
-    final diseases = _diseasesController.text.isNotEmpty ? _diseasesController.text : '无';
-    final diet = _dietController.text.isNotEmpty ? _dietController.text : '无';
-
-    return Column(
-      children: [
-        _buildInfoRow(Icons.badge, '姓名', name),
-        const Divider(height: 24),
-        _buildInfoRow(Icons.cake, '年龄', age),
-        const Divider(height: 24),
-        _buildInfoRow(Icons.people, '性别', genderLabel),
-        const Divider(height: 24),
-        _buildInfoRow(Icons.height, '身高', height),
-        const Divider(height: 24),
-        _buildInfoRow(Icons.medical_services, '疾病标签', diseases),
-        const Divider(height: 24),
-        _buildInfoRow(Icons.restaurant, '饮食偏好', diet),
-      ],
-    );
-  }
-
-  Widget _buildInfoRow(IconData icon, String label, String value) {
-    return Row(
-      children: [
-        Icon(icon, color: Colors.grey[600], size: 24),
-        const SizedBox(width: 12),
-        Text(
-          '$label：',
-          style: TextStyle(fontSize: 17, color: Colors.grey[600]),
-        ),
-        Expanded(
-          child: Text(
-            value,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w500),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildEditableFields() {
-    return Column(
-      children: [
-        TextField(
-          controller: _nameController,
-          decoration: InputDecoration(
-            labelText: '姓名',
-            hintText: '请输入您的姓名',
-            prefixIcon: const Icon(Icons.badge),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-          ),
-          style: const TextStyle(fontSize: 18, color: Colors.black87),
-          textInputAction: TextInputAction.next,
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: _ageController,
-          decoration: InputDecoration(
-            labelText: '年龄',
-            hintText: '请输入您的年龄',
-            prefixIcon: const Icon(Icons.cake),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-          ),
-          style: const TextStyle(fontSize: 18, color: Colors.black87),
-          keyboardType: TextInputType.number,
-        ),
-        const SizedBox(height: 12),
-        DropdownButtonFormField<Gender>(
-          value: _gender,
-          decoration: InputDecoration(
-            labelText: '性别',
-            prefixIcon: const Icon(Icons.people),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-          ),
-          style: const TextStyle(fontSize: 18, color: Colors.black87),
-          items: const [
-            DropdownMenuItem(value: Gender.male, child: Text('男', style: TextStyle(fontSize: 18, color: Colors.black87))),
-            DropdownMenuItem(value: Gender.female, child: Text('女', style: TextStyle(fontSize: 18, color: Colors.black87))),
-          ],
-          onChanged: (v) { if (v != null) _gender = v; },
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: _heightController,
-          decoration: InputDecoration(
-            labelText: '身高 (cm)',
-            hintText: '请输入身高，用于BMI计算',
-            prefixIcon: const Icon(Icons.height),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-          ),
-          style: const TextStyle(fontSize: 18, color: Colors.black87),
-          keyboardType: TextInputType.number,
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: _diseasesController,
-          decoration: InputDecoration(
-            labelText: '疾病标签',
-            hintText: '用逗号分隔，如：高血压,糖尿病',
-            prefixIcon: const Icon(Icons.medical_services),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-          ),
-          style: const TextStyle(fontSize: 18, color: Colors.black87),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: _dietController,
-          decoration: InputDecoration(
-            labelText: '饮食偏好',
-            hintText: '如：清淡、无辣、喜酸',
-            prefixIcon: const Icon(Icons.restaurant),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-          ),
-          style: const TextStyle(fontSize: 18, color: Colors.black87),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSaveButton() {
-    return SizedBox(
-      width: double.infinity,
-      height: 52,
-      child: ElevatedButton(
-        onPressed: _saveAll,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.blue,
-          foregroundColor: Colors.white,
-          textStyle: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        ),
-        child: const Text('保存'),
+  Widget _buildHealthDataEntry() {
+    return Card(
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+        leading: const Icon(Icons.assignment, color: Colors.blue, size: 28),
+        title: const Text('健康资料', style: TextStyle(fontSize: 18)),
+        subtitle: const Text('姓名、年龄、身高、疾病标签、饮食偏好', style: TextStyle(fontSize: 14)),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: _openEditPage,
       ),
     );
   }

@@ -136,9 +136,10 @@ class _HomePageState extends State<HomePage> {
       appBar: AppBar(
         title: const Text(
           '健康管家',
-          style: TextStyle(
+          style: const TextStyle(
             fontSize: 28,
             fontWeight: FontWeight.bold,
+            color: Colors.blue,
           ),
         ),
         centerTitle: true,
@@ -465,7 +466,7 @@ class _HomePageState extends State<HomePage> {
         ),
         BottomNavigationBarItem(
           icon: Icon(Icons.person, size: 30),
-          label: '健康数据',
+          label: '我的',
         ),
       ],
       currentIndex: _currentIndex,
