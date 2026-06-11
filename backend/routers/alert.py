@@ -31,7 +31,7 @@ async def send_alert(req: AlertRequest):
         expires_at=datetime.now() + timedelta(hours=24),
     )
 
-    link = f"http://10.0.2.2:8000/alert/{token}"
+    link = f"http://192.168.0.106:8000/alert/{token}"
 
     sent = 0
     for c in contacts:

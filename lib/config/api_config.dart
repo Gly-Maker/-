@@ -5,7 +5,7 @@ class ApiConfig {
   /// 后端基础地址
   /// Android 模拟器用 10.0.2.2 访问宿主机 localhost
   /// 真机调试替换为电脑局域网 IP
-  static const String baseUrl = 'http://10.0.2.2:8000';
+  static const String baseUrl = 'http://192.168.0.106:8000';
 
   /// API 版本前缀
   static const String apiPrefix = '/api/v1';
