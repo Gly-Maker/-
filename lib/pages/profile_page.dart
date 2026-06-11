@@ -20,6 +20,7 @@ class _ProfilePageState extends State<ProfilePage> {
   final TextEditingController _ageController = TextEditingController();
   bool _notificationsEnabled = true;
   bool _isLoading = true;
+  bool _isEditing = false;
 
   final TextEditingController _heightController = TextEditingController();
   final TextEditingController _diseasesController = TextEditingController();
@@ -54,35 +55,42 @@ class _ProfilePageState extends State<ProfilePage> {
     });
   }
 
-  Future<void> _saveName(String value) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_keyName, value);
-  }
+  Future<void> _saveAll() async {
+    // 年龄校验
+    final ageText = _ageController.text.trim();
+    if (ageText.isNotEmpty) {
+      final age = int.tryParse(ageText);
+      if (age == null || age < 1 || age > 120) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('请输入1-120之间的年龄', style: TextStyle(fontSize: 18)),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+        return;
+      }
+    }
 
-  Future<void> _saveAge(String value) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_keyAge, value);
-  }
+    await prefs.setString(_keyName, _nameController.text.trim());
+    await prefs.setString(_keyAge, _ageController.text.trim());
+    await prefs.setString(_keyHeight, _heightController.text.trim());
+    await prefs.setString(_keyDiseases, _diseasesController.text.trim());
+    await prefs.setString(_keyDietPref, _dietController.text.trim());
+    await prefs.setString(_keyGender, _gender.name);
 
-  Future<void> _saveHeight(String value) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_keyHeight, value);
-  }
+    setState(() => _isEditing = false);
 
-  Future<void> _saveDiseases(String value) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_keyDiseases, value);
-  }
-
-  Future<void> _saveDietPref(String value) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_keyDietPref, value);
-  }
-
-  Future<void> _saveGender(Gender value) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_keyGender, value.name);
-    setState(() => _gender = value);
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('健康资料已保存', style: TextStyle(fontSize: 18)),
+          backgroundColor: Colors.green,
+        ),
+      );
+    }
   }
 
   Future<void> _toggleNotifications(bool value) async {
@@ -245,8 +253,16 @@ class _ProfilePageState extends State<ProfilePage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('我的', style: TextStyle(fontSize: 24)),
+        title: const Text('健康数据', style: TextStyle(fontSize: 24)),
         centerTitle: true,
+        actions: [
+          if (!_isEditing)
+            IconButton(
+              icon: const Icon(Icons.edit, size: 26),
+              tooltip: '编辑资料',
+              onPressed: () => setState(() => _isEditing = true),
+            ),
+        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
@@ -279,85 +295,155 @@ class _ProfilePageState extends State<ProfilePage> {
               child: Icon(Icons.person, size: 44, color: Colors.blue[300]),
             ),
             const SizedBox(height: 16),
-            TextField(
-              controller: _nameController,
-              decoration: InputDecoration(
-                labelText: '姓名',
-                hintText: '请输入您的姓名',
-                prefixIcon: const Icon(Icons.badge),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-              ),
-              style: const TextStyle(fontSize: 18),
-              textInputAction: TextInputAction.next,
-              onChanged: _saveName,
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _ageController,
-              decoration: InputDecoration(
-                labelText: '年龄',
-                hintText: '请输入您的年龄',
-                prefixIcon: const Icon(Icons.cake),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-              ),
-              style: const TextStyle(fontSize: 18),
-              keyboardType: TextInputType.number,
-              onChanged: _saveAge,
-            ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<Gender>(
-              value: _gender,
-              decoration: InputDecoration(
-                labelText: '性别',
-                prefixIcon: const Icon(Icons.people),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-              ),
-              style: const TextStyle(fontSize: 18),
-              items: const [
-                DropdownMenuItem(value: Gender.male, child: Text('男', style: TextStyle(fontSize: 18))),
-                DropdownMenuItem(value: Gender.female, child: Text('女', style: TextStyle(fontSize: 18))),
-              ],
-              onChanged: (v) { if (v != null) _saveGender(v); },
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _heightController,
-              decoration: InputDecoration(
-                labelText: '身高 (cm)',
-                hintText: '请输入身高，用于BMI计算',
-                prefixIcon: const Icon(Icons.height),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-              ),
-              style: const TextStyle(fontSize: 18),
-              keyboardType: TextInputType.number,
-              onChanged: _saveHeight,
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _diseasesController,
-              decoration: InputDecoration(
-                labelText: '疾病标签',
-                hintText: '用逗号分隔，如：高血压,糖尿病',
-                prefixIcon: const Icon(Icons.medical_services),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-              ),
-              style: const TextStyle(fontSize: 18),
-              onChanged: _saveDiseases,
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _dietController,
-              decoration: InputDecoration(
-                labelText: '饮食偏好',
-                hintText: '如：清淡、无辣、喜酸',
-                prefixIcon: const Icon(Icons.restaurant),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-              ),
-              style: const TextStyle(fontSize: 18),
-              onChanged: _saveDietPref,
-            ),
+            if (_isEditing) ...[
+              _buildEditableFields(),
+              const SizedBox(height: 20),
+              _buildSaveButton(),
+            ] else ...[
+              _buildReadOnlyFields(),
+            ],
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildReadOnlyFields() {
+    final name = _nameController.text.isNotEmpty ? _nameController.text : '未填写';
+    final age = _ageController.text.isNotEmpty ? '${_ageController.text} 岁' : '未填写';
+    final genderLabel = _gender == Gender.male ? '男' : '女';
+    final height = _heightController.text.isNotEmpty ? '${_heightController.text} cm' : '未填写';
+    final diseases = _diseasesController.text.isNotEmpty ? _diseasesController.text : '无';
+    final diet = _dietController.text.isNotEmpty ? _dietController.text : '无';
+
+    return Column(
+      children: [
+        _buildInfoRow(Icons.badge, '姓名', name),
+        const Divider(height: 24),
+        _buildInfoRow(Icons.cake, '年龄', age),
+        const Divider(height: 24),
+        _buildInfoRow(Icons.people, '性别', genderLabel),
+        const Divider(height: 24),
+        _buildInfoRow(Icons.height, '身高', height),
+        const Divider(height: 24),
+        _buildInfoRow(Icons.medical_services, '疾病标签', diseases),
+        const Divider(height: 24),
+        _buildInfoRow(Icons.restaurant, '饮食偏好', diet),
+      ],
+    );
+  }
+
+  Widget _buildInfoRow(IconData icon, String label, String value) {
+    return Row(
+      children: [
+        Icon(icon, color: Colors.grey[600], size: 24),
+        const SizedBox(width: 12),
+        Text(
+          '$label：',
+          style: TextStyle(fontSize: 17, color: Colors.grey[600]),
+        ),
+        Expanded(
+          child: Text(
+            value,
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w500),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildEditableFields() {
+    return Column(
+      children: [
+        TextField(
+          controller: _nameController,
+          decoration: InputDecoration(
+            labelText: '姓名',
+            hintText: '请输入您的姓名',
+            prefixIcon: const Icon(Icons.badge),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+          style: const TextStyle(fontSize: 18, color: Colors.black87),
+          textInputAction: TextInputAction.next,
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _ageController,
+          decoration: InputDecoration(
+            labelText: '年龄',
+            hintText: '请输入您的年龄',
+            prefixIcon: const Icon(Icons.cake),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+          style: const TextStyle(fontSize: 18, color: Colors.black87),
+          keyboardType: TextInputType.number,
+        ),
+        const SizedBox(height: 12),
+        DropdownButtonFormField<Gender>(
+          value: _gender,
+          decoration: InputDecoration(
+            labelText: '性别',
+            prefixIcon: const Icon(Icons.people),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+          style: const TextStyle(fontSize: 18, color: Colors.black87),
+          items: const [
+            DropdownMenuItem(value: Gender.male, child: Text('男', style: TextStyle(fontSize: 18, color: Colors.black87))),
+            DropdownMenuItem(value: Gender.female, child: Text('女', style: TextStyle(fontSize: 18, color: Colors.black87))),
+          ],
+          onChanged: (v) { if (v != null) _gender = v; },
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _heightController,
+          decoration: InputDecoration(
+            labelText: '身高 (cm)',
+            hintText: '请输入身高，用于BMI计算',
+            prefixIcon: const Icon(Icons.height),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+          style: const TextStyle(fontSize: 18, color: Colors.black87),
+          keyboardType: TextInputType.number,
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _diseasesController,
+          decoration: InputDecoration(
+            labelText: '疾病标签',
+            hintText: '用逗号分隔，如：高血压,糖尿病',
+            prefixIcon: const Icon(Icons.medical_services),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+          style: const TextStyle(fontSize: 18, color: Colors.black87),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _dietController,
+          decoration: InputDecoration(
+            labelText: '饮食偏好',
+            hintText: '如：清淡、无辣、喜酸',
+            prefixIcon: const Icon(Icons.restaurant),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+          style: const TextStyle(fontSize: 18, color: Colors.black87),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSaveButton() {
+    return SizedBox(
+      width: double.infinity,
+      height: 52,
+      child: ElevatedButton(
+        onPressed: _saveAll,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: Colors.blue,
+          foregroundColor: Colors.white,
+          textStyle: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        ),
+        child: const Text('保存'),
       ),
     );
   }

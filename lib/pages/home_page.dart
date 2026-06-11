@@ -465,7 +465,7 @@ class _HomePageState extends State<HomePage> {
         ),
         BottomNavigationBarItem(
           icon: Icon(Icons.person, size: 30),
-          label: '我的',
+          label: '健康数据',
         ),
       ],
       currentIndex: _currentIndex,

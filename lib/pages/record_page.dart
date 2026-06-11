@@ -364,19 +364,19 @@ class _RecordPageState extends State<RecordPage> {
             ),
             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           ),
-          style: const TextStyle(fontSize: 18),
+          style: const TextStyle(fontSize: 18, color: Colors.black87),
           items: const [
             DropdownMenuItem(
               value: 'bp',
-              child: Text('血压', style: TextStyle(fontSize: 18)),
+              child: Text('血压', style: TextStyle(fontSize: 18, color: Colors.black87)),
             ),
             DropdownMenuItem(
               value: 'bs',
-              child: Text('血糖', style: TextStyle(fontSize: 18)),
+              child: Text('血糖', style: TextStyle(fontSize: 18, color: Colors.black87)),
             ),
             DropdownMenuItem(
               value: 'weight',
-              child: Text('体重', style: TextStyle(fontSize: 18)),
+              child: Text('体重', style: TextStyle(fontSize: 18, color: Colors.black87)),
             ),
           ],
           onChanged: (value) {
