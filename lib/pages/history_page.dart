@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/health_record.dart';
 import '../services/storage_service.dart';
+import '../services/export_service.dart';
 
 class HistoryPage extends StatefulWidget {
   const HistoryPage({Key? key}) : super(key: key);
@@ -57,6 +58,42 @@ class HistoryPageState extends State<HistoryPage> {
         });
       }
     }
+  }
+
+  Widget _buildExportMenu() {
+    return PopupMenuButton<String>(
+      icon: const Icon(Icons.ios_share, size: 28),
+      tooltip: '导出数据',
+      onSelected: (value) async {
+        if (_records.isEmpty) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('暂无数据可导出', style: TextStyle(fontSize: 18)), backgroundColor: Colors.orange),
+            );
+          }
+          return;
+        }
+        if (value == 'report') {
+          await ExportService().exportTextReport(_records);
+        } else if (value == 'csv') {
+          await ExportService().exportCsv(_records);
+        }
+      },
+      itemBuilder: (_) => [
+        const PopupMenuItem(value: 'report', child: ListTile(
+          leading: Icon(Icons.article, color: Colors.blue),
+          title: Text('文字报告', style: TextStyle(fontSize: 18)),
+          subtitle: Text('生成健康摘要，可分享给医生', style: TextStyle(fontSize: 14)),
+          contentPadding: EdgeInsets.zero,
+        )),
+        const PopupMenuItem(value: 'csv', child: ListTile(
+          leading: Icon(Icons.table_chart, color: Colors.green),
+          title: Text('导出 CSV', style: TextStyle(fontSize: 18)),
+          subtitle: Text('导出全部原始数据表格', style: TextStyle(fontSize: 14)),
+          contentPadding: EdgeInsets.zero,
+        )),
+      ],
+    );
   }
 
   List<HealthRecord> get _filteredRecords {
@@ -339,6 +376,7 @@ class HistoryPageState extends State<HistoryPage> {
           title: const Text('历史记录', style: TextStyle(fontSize: 24)),
           centerTitle: true,
           actions: [
+            _buildExportMenu(),
             IconButton(
               icon: const Icon(Icons.refresh, size: 28),
               onPressed: loadRecords,

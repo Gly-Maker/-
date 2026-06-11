@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/health_record.dart';
 import '../services/storage_service.dart';
 import '../services/assessment_engine.dart';
+import '../services/export_service.dart';
 
 class ChartPage extends StatefulWidget {
   final String? initialType;
@@ -117,6 +118,41 @@ class ChartPageState extends State<ChartPage> {
       appBar: AppBar(
         title: const Text('趋势图表', style: TextStyle(fontSize: 24)),
         centerTitle: true,
+        actions: [
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.ios_share, size: 28),
+            tooltip: '导出数据',
+            onSelected: (value) async {
+              if (_records.isEmpty) {
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('暂无数据可导出', style: TextStyle(fontSize: 18)), backgroundColor: Colors.orange),
+                  );
+                }
+                return;
+              }
+              if (value == 'report') {
+                await ExportService().exportTextReport(_records);
+              } else {
+                await ExportService().exportCsv(_records);
+              }
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'report', child: ListTile(
+                leading: Icon(Icons.article, color: Colors.blue),
+                title: Text('文字报告', style: TextStyle(fontSize: 18)),
+                subtitle: Text('生成健康摘要，可分享给医生', style: TextStyle(fontSize: 14)),
+                contentPadding: EdgeInsets.zero,
+              )),
+              PopupMenuItem(value: 'csv', child: ListTile(
+                leading: Icon(Icons.table_chart, color: Colors.green),
+                title: Text('导出 CSV', style: TextStyle(fontSize: 18)),
+                subtitle: Text('导出全部原始数据表格', style: TextStyle(fontSize: 14)),
+                contentPadding: EdgeInsets.zero,
+              )),
+            ],
+          ),
+        ],
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
