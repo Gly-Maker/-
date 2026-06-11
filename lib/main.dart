@@ -17,7 +17,7 @@ void main() async {
   };
   runZonedGuarded(
     () {
-      runApp(const ElderlyHealthApp());
+      runApp(ElderlyHealthApp(key: appKey));
     },
     (error, stackTrace) {
       debugPrint('🚨 [runZonedGuarded] 未捕获的异常: $error');
@@ -26,8 +26,11 @@ void main() async {
   );
 }
 
+final GlobalKey<_ElderlyHealthAppState> appKey = GlobalKey<_ElderlyHealthAppState>();
+
 class ElderlyHealthApp extends StatefulWidget {
-  const ElderlyHealthApp({Key? key}) : super(key: key);
+  const ElderlyHealthApp({super.key});
+
 
 
   @override
@@ -56,6 +59,10 @@ class _ElderlyHealthAppState extends State<ElderlyHealthApp> {
 
   void _onLoginSuccess() {
     setState(() => _showHome = true);
+  }
+
+  void onLogout() {
+    setState(() => _showHome = false);
   }
 
   @override

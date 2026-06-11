@@ -12,6 +12,7 @@ import 'family_dashboard_page.dart';
 import 'profile_edit_page.dart';
 import 'family_bind_page.dart';
 import 'device_page.dart';
+import '../main.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({Key? key}) : super(key: key);
@@ -177,12 +178,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Future<void> _logout() async {
     await AuthService().logout();
-    if (mounted) {
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => LoginPage(onLoginSuccess: () {})),
-        (route) => false,
-      );
-    }
+    appKey.currentState?.onLogout();
   }
 
   Future<void> _clearAllData() async {
