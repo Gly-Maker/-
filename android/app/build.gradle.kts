@@ -21,7 +21,7 @@ android {
 
     defaultConfig {
         applicationId = "com.example.elderly_health_manager"
-        minSdk = flutter.minSdkVersion
+        minSdk = 26
         targetSdk = 36
         versionCode = flutter.versionCode
         versionName = flutter.versionName
