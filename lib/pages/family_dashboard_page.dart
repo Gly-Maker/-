@@ -1,7 +1,11 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:fl_chart/fl_chart.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../models/health_record.dart';
 import '../services/storage_service.dart';
+import '../services/assessment_engine.dart';
 import 'chart_page.dart';
 
 class FamilyDashboardPage extends StatefulWidget {
@@ -17,6 +21,8 @@ class _FamilyDashboardPageState extends State<FamilyDashboardPage> {
   Map<String, Map<String, dynamic>> _weekStats = {};
   List<HealthRecord> _recentRecords = [];
   bool _isLoading = true;
+  AssessmentEngine? _engine;
+  int _userAge = 0;
 
   @override
   void initState() {
@@ -27,6 +33,15 @@ class _FamilyDashboardPageState extends State<FamilyDashboardPage> {
   Future<void> _loadData() async {
     setState(() => _isLoading = true);
     try {
+      // 加载引擎和用户年龄
+      if (_engine == null) {
+        final prefs = await SharedPreferences.getInstance();
+        _userAge = int.tryParse(prefs.getString('profile_age') ?? '') ?? 0;
+        final jsonStr = await rootBundle.loadString('assets/assessment_thresholds.json');
+        _engine = AssessmentEngine(jsonDecode(jsonStr) as Map<String, dynamic>);
+      }
+
+
       final all = await _storage.getAllRecords();
       all.sort((a, b) => b.recordTime.compareTo(a.recordTime));
 
@@ -117,14 +132,16 @@ class _FamilyDashboardPageState extends State<FamilyDashboardPage> {
     final bsLatest = _latest['bs'];
     final warnings = <String>[];
 
-    if (bpLatest != null && (bpLatest.value1 >= 140 || (bpLatest.value2 != null && bpLatest.value2! >= 90))) {
-      warnings.add('血压偏高');
+    if (bpLatest != null && _engine != null) {
+      final bpResult = _engine!.assessBp(_userAge, bpLatest.value1, bpLatest.value2 ?? 0);
+      if (bpResult.level == AssessmentLevel.high) warnings.add('血压偏高');
+      if (bpResult.level == AssessmentLevel.low) warnings.add('血压偏低');
     }
-    if (bpLatest != null && (bpLatest.value1 <= 90 || (bpLatest.value2 != null && bpLatest.value2! <= 60))) {
-      warnings.add('血压偏低');
+    if (bsLatest != null && _engine != null) {
+      final bsResult = _engine!.assessBs(_userAge, bsLatest.value1);
+      if (bsResult.level == AssessmentLevel.high) warnings.add('血糖偏高');
+      if (bsResult.level == AssessmentLevel.low) warnings.add('血糖偏低');
     }
-    if (bsLatest != null && bsLatest.value1 >= 7.0) warnings.add('血糖偏高');
-    if (bsLatest != null && bsLatest.value1 <= 3.9) warnings.add('血糖偏低');
 
     if (warnings.isEmpty) {
       return Container(
