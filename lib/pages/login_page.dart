@@ -27,31 +27,47 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validate()) {
+      debugPrint('⚠️ 表单验证未通过');
+      return;
+    }
+
+    final username = _usernameController.text.trim();
+    final password = _passwordController.text;
+    debugPrint('🔐 提交登录: $username (_isLogin=$_isLogin)');
 
     setState(() {
       _isLoading = true;
       _errorMessage = null;
     });
 
-    final result = _isLogin
-        ? await AuthService().login(
-            _usernameController.text.trim(),
-            _passwordController.text,
-          )
-        : await AuthService().register(
-            _usernameController.text.trim(),
-            _passwordController.text,
-          );
+    try {
+      final result = _isLogin
+          ? await AuthService().login(username, password)
+          : await AuthService().register(username, password);
 
-    if (!mounted) return;
+      debugPrint('🔐 登录结果: success=${result.success}, msg=${result.message}');
 
-    setState(() => _isLoading = false);
+      if (!mounted) return;
 
-    if (result.success) {
-      widget.onLoginSuccess?.call();
-    } else {
-      setState(() => _errorMessage = result.message);
+      setState(() => _isLoading = false);
+
+      if (result.success) {
+        widget.onLoginSuccess?.call();
+      } else {
+        setState(() => _errorMessage = result.message);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(result.message, style: const TextStyle(fontSize: 18)), backgroundColor: Colors.red),
+        );
+      }
+    } catch (e) {
+      debugPrint('❌ 登录异常: $e');
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _errorMessage = '登录失败: $e';
+        });
+      }
     }
   }
 
