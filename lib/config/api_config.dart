@@ -24,6 +24,14 @@ class ApiConfig {
   static const String syncUploadPath = '/sync/upload';
   static const String syncDownloadPath = '/sync/download';
 
+  // ── 家属绑定 ──
+  static const String familyListPath = '/family/list';
+  static const String familyBindPath = '/family/bind';
+  static const String familyUnbindPath = '/family/unbind';
+
+  // ── 告警推送 ──
+  static const String alertSmsPath = '/alert/send-sms';
+
   // ── HTTP 配置 ──
   static const Duration connectTimeout = Duration(seconds: 10);
   static const Duration receiveTimeout = Duration(seconds: 15);

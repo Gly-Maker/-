@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>健康管家 - 健康提醒</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f5f7fa; color: #333; padding: 20px; }
+    .card { background: #fff; border-radius: 16px; padding: 24px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+    .header { text-align: center; margin-bottom: 20px; }
+    .header .icon { font-size: 48px; margin-bottom: 8px; }
+    .header h1 { font-size: 22px; color: #e74c3c; }
+    .info-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #f0f0f0; }
+    .info-row .label { color: #999; font-size: 14px; }
+    .info-row .value { font-weight: 600; font-size: 16px; text-align: right; }
+    .badge { display: inline-block; padding: 4px 12px; border-radius: 6px; font-size: 14px; color: #fff; font-weight: 600; }
+    .badge-red { background: #e74c3c; }
+    .badge-orange { background: #f39c12; }
+    .badge-blue { background: #3498db; }
+    .footer { text-align: center; color: #bbb; font-size: 13px; margin-top: 24px; }
+    .note { background: #fff3cd; border-radius: 10px; padding: 14px; color: #856404; font-size: 14px; margin-top: 16px; line-height: 1.6; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="icon">{{ '🔔' }}</div>
+    <h1>健康提醒</h1>
+  </div>
+
+  <div class="card">
+    <div class="info-row">
+      <span class="label">用户</span>
+      <span class="value">{{ user_name }}</span>
+    </div>
+    <div class="info-row">
+      <span class="label">提醒类型</span>
+      <span class="value">
+        {% if '偏高' in alert_title %}
+        <span class="badge badge-red">{{ alert_title }}</span>
+        {% elif '偏低' in alert_title %}
+        <span class="badge badge-blue">{{ alert_title }}</span>
+        {% else %}
+        <span class="badge badge-orange">{{ alert_title }}</span>
+        {% endif %}
+      </span>
+    </div>
+    <div class="info-row">
+      <span class="label">测量数值</span>
+      <span class="value">{{ value }}</span>
+    </div>
+    <div class="info-row">
+      <span class="label">记录时间</span>
+      <span class="value">{{ recorded_at }}</span>
+    </div>
+
+    <div class="note">
+      ⚠️ 建议家人注意关注，必要时陪同就医。<br>
+      此链接{{ expires_in }}内有效，过期后无法查看。
+    </div>
+  </div>
+
+  <div class="footer">
+    健康管家 · 关爱家人健康
+  </div>
+</body>
+</html>

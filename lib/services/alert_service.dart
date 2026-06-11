@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/health_record.dart';
 import 'storage_service.dart';
 import 'assessment_engine.dart';
+import 'sms_alert_service.dart';
 
 class AlertService {
   static final AlertService _instance = AlertService._internal();
@@ -102,6 +103,7 @@ class AlertService {
           title: '血压偏高提醒',
           body: '最近$consecutiveHigh次血压均偏高，建议休息片刻后复测，如持续偏高请就医咨询。',
         );
+        _sendFamilySms('血压偏高', '${r.value1.toInt()}/${r.value2?.toInt() ?? "--"} mmHg', r.recordTime.toIso8601String());
         break;
       }
       if (consecutiveLow >= consecutiveThreshold) {
@@ -110,6 +112,7 @@ class AlertService {
           title: '血压偏低提醒',
           body: '最近$consecutiveLow次血压均偏低，请注意休息，如有头晕等症状请及时就医。',
         );
+        _sendFamilySms('血压偏低', '${r.value1.toInt()}/${r.value2?.toInt() ?? "--"} mmHg', r.recordTime.toIso8601String());
         break;
       }
     }
@@ -144,6 +147,7 @@ class AlertService {
           title: '血糖偏高提醒',
           body: '最近$consecutiveHigh次血糖均偏高，建议控制饮食并复测，如持续偏高请就医。',
         );
+        _sendFamilySms('血糖偏高', '${r.value1} mmol/L', r.recordTime.toIso8601String());
         break;
       }
       if (consecutiveLow >= consecutiveThreshold) {
@@ -152,9 +156,25 @@ class AlertService {
           title: '血糖偏低提醒',
           body: '最近$consecutiveLow次血糖均偏低，请注意补充糖分，如有不适请及时就医。',
         );
+        _sendFamilySms('血糖偏低', '${r.value1} mmol/L', r.recordTime.toIso8601String());
         break;
       }
     }
+  }
+
+  Future<void> _sendFamilySms(String title, String value, String recordedAt) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final name = prefs.getString('profile_name') ?? '用户';
+      final userId = prefs.getString('user_id') ?? 'default_user';
+      await SmsAlertService().sendFamilyAlert(
+        userId: userId,
+        userName: name,
+        alertTitle: title,
+        value: value,
+        recordedAt: recordedAt,
+      );
+    } catch (_) {}
   }
 
   Future<void> _showNotification({

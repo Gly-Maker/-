@@ -10,6 +10,7 @@ import 'debug_storage.dart';
 import 'login_page.dart';
 import 'family_dashboard_page.dart';
 import 'profile_edit_page.dart';
+import 'family_bind_page.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({Key? key}) : super(key: key);
@@ -337,6 +338,17 @@ class _ProfilePageState extends State<ProfilePage> {
               subtitle: const Text('家属远程查看健康数据', style: TextStyle(fontSize: 14)),
               trailing: const Icon(Icons.chevron_right),
               onTap: _enterFamilyView,
+            ),
+            const Divider(),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.contacts, color: Colors.blue),
+              title: const Text('家属绑定', style: TextStyle(fontSize: 18)),
+              subtitle: const Text('绑定家属手机号，异常时短信通知', style: TextStyle(fontSize: 14)),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () {
+                Navigator.push(context, MaterialPageRoute(builder: (_) => const FamilyBindPage()));
+              },
             ),
             const Divider(),
             ListTile(
