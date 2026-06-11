@@ -208,6 +208,11 @@ class _HomePageState extends State<HomePage> {
 
             const SizedBox(height: 30),
 
+            // 健康建议卡片
+            const HealthAdviceCard(),
+
+            const SizedBox(height: 20),
+
             // 健康统计标题
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -233,8 +238,6 @@ class _HomePageState extends State<HomePage> {
 
             // 统计数据面板
             _buildStatisticsPanel(),
-            const SizedBox(height: 20),
-            const HealthAdviceCard(),
           ],
         ),
       ),
