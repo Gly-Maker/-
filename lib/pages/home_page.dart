@@ -6,6 +6,7 @@ import 'chart_page.dart';
 import 'profile_page.dart';
 import '../services/storage_service.dart';
 import '../widgets/health_advice_card.dart';
+import 'ai_chat_page.dart';
 
 // 第一步：将主类改为 StatefulWidget
 class HomePage extends StatefulWidget {
@@ -152,6 +153,16 @@ class _HomePageState extends State<HomePage> {
           HistoryPage(key: _historyKey),
           const ProfilePage(),
         ],
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const AiChatPage()),
+          );
+        },
+        backgroundColor: Colors.blue,
+        child: const Icon(Icons.chat_bubble_rounded, size: 28, color: Colors.white),
       ),
       bottomNavigationBar: _buildBottomNavBar(),
     );
