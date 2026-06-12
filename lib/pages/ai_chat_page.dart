@@ -1,8 +1,8 @@
-/// AI 健康助手对话页面
-///
-/// 全屏聊天界面，支持文字输入和语音输入（长按录音），AI 回复可通过 TTS 朗读。
-/// 自动注入用户健康档案和近期健康数据作为 AI 上下文。
-/// 适老化设计：大字体（18px）、高对比度气泡、大按钮。
+// AI 健康助手对话页面
+//
+// 全屏聊天界面，支持文字输入和语音输入（长按录音），AI 回复可通过 TTS 朗读。
+// 自动注入用户健康档案和近期健康数据作为 AI 上下文。
+// 适老化设计：大字体（18px）、高对比度气泡、大按钮。
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
@@ -210,10 +210,12 @@ class _AiChatPageState extends State<AiChatPage> {
     setState(() => _isListening = true);
     try {
       await _speech.listen(
-        localeId: 'zh_CN',
         onResult: (result) {
           _textController.text = result.recognizedWords;
         },
+        listenOptions: stt.SpeechListenOptions(
+          localeId: 'zh_CN',
+        ),
       );
     } catch (e) {
       setState(() => _isListening = false);
